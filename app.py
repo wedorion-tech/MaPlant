@@ -679,4 +679,140 @@ st.markdown(
 st.warning(t["alert"])
 st.markdown('<hr class="maplant-line"/>', unsafe_allow_html=True)
 
-tab1, tab2, tab3, tab4 = st
+tab1, tab2, tab3, tab4 = st.tabs(t["tabs"])
+
+# 1. HARİTA & BÖLGE
+with tab1:
+    st.subheader(t["map_heading"])
+    st.info(t["map_info"])
+
+    left_col, right_col = st.columns([1.2, 1.8], gap="large")
+    with left_col:
+        st.markdown('<div class="maplant-card">', unsafe_allow_html=True)
+        q = st.text_input(t["search_lbl"], placeholder=t["search_ph"])
+        f_idx = st.selectbox(t["filter_lbl"], range(len(t["filters"])), format_func=lambda i: t["filters"][i])
+        color_label = st.selectbox(t["pick_color"], list(t["colors"].keys()), index=0)
+        fill_hex = t["colors"][color_label]
+
+        filtered = []
+        for p in PLANTS:
+            match_q = (
+                not q.strip()
+                or q.lower() in p["common_name"][lkey].lower()
+                or q.lower() in p["scientific_name"].lower()
+                or q.lower() in p["family"][lkey].lower()
+            )
+            if not match_q:
+                continue
+            if f_idx == 1 and not p["geo_verified"]:
+                continue
+            if f_idx == 2 and p["geo_verified"]:
+                continue
+            if f_idx == 3 and p["tox_verified"]:
+                continue
+            filtered.append(p)
+
+        if not filtered:
+            st.warning("No matching species / Eşleşen tür bulunamadı.")
+            selected = PLANTS[0]
+        else:
+            labels = [f"{p['common_name'][lkey]} ({p['scientific_name']})" for p in filtered]
+            picked_label = st.radio(t["pick_species"], labels)
+            selected = filtered[labels.index(picked_label)]
+        st.markdown("</div>", unsafe_allow_html=True)
+
+    with right_col:
+        st.markdown('<div class="maplant-card">', unsafe_allow_html=True)
+        st.markdown(f"### {selected['common_name'][lkey]} — *{selected['scientific_name']}*")
+        st.markdown(
+            f'<span class="meta-tag">{selected["family"][lkey]}</span>'
+            f'<span class="meta-tag {"" if selected["geo_verified"] else "warn-tag"}">{selected["geo_label"][lkey]}</span>'
+            f'<span class="meta-tag {"" if selected["tox_verified"] else "alert-tag"}">{selected["tox_label"][lkey]}</span>',
+            unsafe_allow_html=True,
+        )
+        st.markdown(f"**{t['shaded_zones']}**", unsafe_allow_html=True)
+
+        badges = ""
+        for r in selected["regions"]:
+            zname = CITY_ZONES.get(r, {}).get(lkey, r)
+            badges += f'<span class="zone-badge" style="background-color:{fill_hex};">{zname}</span>'
+        st.markdown(badges, unsafe_allow_html=True)
+
+        components.html(build_map_html(selected["regions"], fill_hex, lkey), height=360)
+        st.caption(t["coord_note"])
+        st.markdown('<hr class="maplant-line"/>', unsafe_allow_html=True)
+        st.write(f"**{t['distribution']}:** {selected['distribution'][lkey]}")
+        st.write(f"**{t['blindspot']}:** " + " • ".join(selected["blindspots"][lkey]))
+        st.markdown("</div>", unsafe_allow_html=True)
+
+# 2. BİTKİ KATALOĞU
+with tab2:
+    st.subheader(t["cat_heading"])
+    st.write(t["cat_desc"])
+    st.markdown('<hr class="maplant-line"/>', unsafe_allow_html=True)
+
+    for idx in range(0, len(PLANTS), 2):
+        row_cols = st.columns(2, gap="large")
+        for col_i, p in enumerate(PLANTS[idx : idx + 2]):
+            with row_cols[col_i]:
+                st.markdown('<div class="maplant-card">', unsafe_allow_html=True)
+                st.markdown(f"### {p['common_name'][lkey]} — *{p['scientific_name']}*")
+                st.markdown(
+                    f'<span class="meta-tag">{p["family"][lkey]}</span>'
+                    f'<span class="meta-tag">{t["taxonomy"]}: {p["taxonomy_status"][lkey]}</span>'
+                    f'<span class="meta-tag {"" if p["tox_verified"] else "alert-tag"}">{p["tox_label"][lkey]}</span>',
+                    unsafe_allow_html=True,
+                )
+                st.markdown('<hr class="maplant-line"/>', unsafe_allow_html=True)
+                st.write(f"**{t['morphology']}:** {p['morphology'][lkey]}")
+                st.write(f"**{t['distribution']}:** {p['distribution'][lkey]}")
+                st.write(f"**{t['tox_comp']}:** {p['toxic_compounds'][lkey]}")
+                st.write(f"**{t['risks']}:** {p['health_risks'][lkey]}")
+                st.write(f"**{t['blindspot']}:** " + " | ".join(p["blindspots"][lkey]))
+                with st.expander(t["refs"]):
+                    for ref in p["references"]:
+                        st.write(f"- {ref}")
+                st.markdown("</div>", unsafe_allow_html=True)
+
+# 3. BLIND SPOT ANALİZİ
+with tab3:
+    st.subheader(t["ana_heading"])
+    st.markdown('<div class="maplant-card">', unsafe_allow_html=True)
+    m1, m2, m3, m4 = st.columns(4)
+    m1.metric(t["kpis"][0], "10")
+    m2.metric(t["kpis"][1], "8 / 10")
+    m3.metric(t["kpis"][2], "7 / 10")
+    m4.metric(t["kpis"][3], "10 / 10")
+    st.markdown("</div>", unsafe_allow_html=True)
+
+    st.markdown('<div class="maplant-card">', unsafe_allow_html=True)
+    for lbl, val in t["bars"]:
+        st.write(f"**{lbl}**")
+        st.progress(val)
+    st.markdown("</div>", unsafe_allow_html=True)
+
+# 4. GÜVENLİK REHBERİ
+with tab4:
+    st.subheader(t["safe_heading"])
+    st.caption(t["safe_sub"])
+
+    hc1, hc2 = st.columns(2, gap="large")
+    with hc1:
+        st.error(t["h114"])
+    with hc2:
+        st.warning(t["h112"])
+
+    st.markdown('<hr class="maplant-line"/>', unsafe_allow_html=True)
+    dc1, dc2 = st.columns(2, gap="large")
+    with dc1:
+        st.markdown('<div class="maplant-card">', unsafe_allow_html=True)
+        st.markdown(f"### ✅ {t['dos_title']}")
+        for item in t["dos"]:
+            st.write(f"- {item}")
+        st.markdown("</div>", unsafe_allow_html=True)
+    with dc2:
+        st.markdown('<div class="maplant-card">', unsafe_allow_html=True)
+        st.markdown(f"### ⛔ {t['donts_title']}")
+        for item in t["donts"]:
+            st.write(f"- {item}")
+        st.markdown("</div>", unsafe_allow_html=True)
