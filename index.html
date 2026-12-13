@@ -1,0 +1,286 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Toxic Blindspot — Prototype</title>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <style>
+    :root {
+      --bg: #0f1419;
+      --panel: #182028;
+      --card: #1e2832;
+      --text: #eef2f6;
+      --muted: #9aa8b6;
+      --accent: #38bdf8;
+      --ok: #22c55e;
+      --warn: #f59e0b;
+      --bad: #ef4444;
+      --border: #2c3947;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, sans-serif; }
+    body { background: var(--bg); color: var(--text); display: grid; grid-template-rows: auto auto 1fr; min-height: 100vh; }
+    header { padding: 16px 24px; border-bottom: 1px solid var(--border); background: var(--panel); }
+    header h1 { font-size: 1.25rem; letter-spacing: 0.3px; }
+    header p { color: var(--muted); font-size: 0.9rem; margin-top: 4px; }
+    .metrics { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; padding: 14px 24px; background: var(--bg); border-bottom: 1px solid var(--border); }
+    .metric { background: var(--card); border: 1px solid var(--border); border-radius: 10px; padding: 12px; }
+    .metric .val { font-size: 1.4rem; font-weight: 700; color: var(--accent); }
+    .metric .lbl { font-size: 0.8rem; color: var(--muted); margin-top: 2px; }
+    .main { display: grid; grid-template-columns: 380px 1fr; min-height: 540px; }
+    .sidebar { border-right: 1px solid var(--border); padding: 16px; overflow-y: auto; background: var(--panel); }
+    .controls { display: flex; flex-direction: column; gap: 10px; margin-bottom: 14px; }
+    input, select { width: 100%; padding: 8px 10px; border-radius: 8px; border: 1px solid var(--border); background: var(--card); color: var(--text); }
+    .species-list { display: flex; flex-direction: column; gap: 10px; }
+    .item { background: var(--card); border: 1px solid var(--border); border-radius: 10px; padding: 12px; cursor: pointer; transition: border-color 0.15s; }
+    .item:hover, .item.active { border-color: var(--accent); }
+    .item-title { font-weight: 600; font-size: 0.95rem; }
+    .item-sci { font-style: italic; font-size: 0.82rem; color: var(--muted); }
+    .badges { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+    .badge { font-size: 0.72rem; padding: 2px 8px; border-radius: 999px; background: #263340; color: var(--text); }
+    .badge.ok { background: rgba(34,197,94,0.18); color: #86efac; }
+    .badge.warn { background: rgba(245,158,11,0.18); color: #fcd34d; }
+    .badge.bad { background: rgba(239,68,68,0.18); color: #fca5a5; }
+    .right { display: grid; grid-template-rows: 1fr auto; }
+    #map { width: 100%; height: 100%; min-height: 360px; }
+    .detail { padding: 16px 24px; background: var(--panel); border-top: 1px solid var(--border); }
+    .detail h2 { font-size: 1.05rem; margin-bottom: 6px; }
+    .detail p { font-size: 0.88rem; color: var(--muted); margin-top: 4px; }
+    @media (max-width: 860px) {
+      .main { grid-template-columns: 1fr; }
+      .sidebar { max-height: 320px; border-right: none; border-bottom: 1px solid var(--border); }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>TOXIC BLINDSPOT</h1>
+    <p>Mapping Scientific Gaps in Toxic Flora Distribution and Documentation (Generalized Regional Prototype — No Exact Coordinates)</p>
+  </header>
+
+  <section class="metrics" id="metrics"></section>
+
+  <div class="main">
+    <aside class="sidebar">
+      <div class="controls">
+        <input id="searchInput" type="text" placeholder="Search Turkish or scientific name..." />
+        <select id="filterSelect">
+          <option value="all">All Records (10 Species)</option>
+          <option value="geo_verified">Geographically Supported</option>
+          <option value="has_blindspot">Has Blindspot / Review Flags</option>
+          <option value="missing_tox">Missing Toxicology Source</option>
+        </select>
+      </div>
+      <div class="species-list" id="speciesList"></div>
+    </aside>
+
+    <div class="right">
+      <div id="map"></div>
+      <section class="detail" id="detailBox">
+        <h2>Select a species</h2>
+        <p>Select a record from the list or map to inspect verification dimensions and generalized regional coverage.</p>
+      </section>
+    </div>
+  </div>
+
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script>
+    // Generalized region centers only (not exact plant coordinates)
+    const REGION_CENTERS = {
+      "Trabzon-Maçka": { coords: [40.815, 39.610], radius: 18000 },
+      "Trabzon": { coords: [41.002, 39.716], radius: 28000 },
+      "Sinop": { coords: [42.023, 35.153], radius: 30000 },
+      "Artvin": { coords: [41.182, 41.818], radius: 32000 },
+      "Samsun": { coords: [41.286, 36.330], radius: 32000 },
+      "Bolu": { coords: [40.732, 31.608], radius: 30000 },
+      "Batı Karadeniz": { coords: [41.350, 32.500], radius: 65000 },
+      "Karadeniz Genel": { coords: [41.200, 36.500], radius: 140000 }
+    };
+
+    const DATASET = [
+      {
+        id: "tb-01", common_name_tr: "Güzelavrat otu", scientific_name: "Atropa belladonna",
+        taxonomy: "verified", geography: "verified", toxicology: "referenced_guideline",
+        locations: ["Sinop (Ayancık vicinity)", "Trabzon (Zigana vicinity)", "Artvin vicinity"],
+        regions: ["Sinop", "Trabzon", "Artvin"],
+        sources: ["Flora of Turkey / Black Sea records", "OMU Veterinary Medicine material", "Ministry of Health Poisoning Guide"],
+        blindspot_flags: ["exact_toxicology_citation_pending"]
+      },
+      {
+        id: "tb-02", common_name_tr: "Çöpleme", scientific_name: "Helleborus orientalis",
+        taxonomy: "verified", geography: "verified", toxicology: "pending_source_match",
+        locations: ["Samsun vicinity", "Trabzon vicinity", "Bolu vicinity"],
+        regions: ["Samsun", "Trabzon", "Bolu"],
+        sources: ["Helleborus species in Turkey (1960)"],
+        blindspot_flags: ["missing_toxicology_source", "historical_record_age_1960"]
+      },
+      {
+        id: "tb-03", common_name_tr: "Erkek eğrelti otu", scientific_name: "Dryopteris filix-mas",
+        taxonomy: "needs_review", geography: "unverified_in_current_scan", toxicology: "pending_source_match",
+        locations: ["Western Black Sea (verification pending)"],
+        regions: ["Batı Karadeniz"],
+        sources: [],
+        blindspot_flags: ["unverified_geography", "missing_toxicology_source", "taxonomy_check_needed"]
+      },
+      {
+        id: "tb-04", common_name_tr: "Yüksük otu", scientific_name: "Digitalis ferruginea",
+        taxonomy: "subspecies_review_required", geography: "verified", toxicology: "pending_source_match",
+        locations: ["Trabzon (pastures)", "Trabzon-Maçka (subspecies note)"],
+        regions: ["Trabzon", "Trabzon-Maçka"],
+        sources: ["Trabzon Pasture Weed Study (2014)", "Ormanüstü Planning Unit Flora (2021)"],
+        blindspot_flags: ["subspecies_check_needed", "missing_toxicology_source"]
+      },
+      {
+        id: "tb-05", common_name_tr: "Tatula", scientific_name: "Datura stramonium",
+        taxonomy: "verified", geography: "verified", toxicology: "referenced_guideline",
+        locations: ["Trabzon-Maçka flora"],
+        regions: ["Trabzon-Maçka"],
+        sources: ["Ormanüstü Planning Unit Flora (2021)", "Ministry of Health Poisoning Guide"],
+        blindspot_flags: ["exact_toxicology_citation_pending", "narrow_geographic_coverage"]
+      },
+      {
+        id: "tb-06", common_name_tr: "Banotu", scientific_name: "Hyoscyamus niger",
+        taxonomy: "verified", geography: "verified", toxicology: "referenced_guideline",
+        locations: ["Trabzon-Maçka flora"],
+        regions: ["Trabzon-Maçka"],
+        sources: ["Ormanüstü Planning Unit Flora (2021)", "Ministry of Health Poisoning Guide"],
+        blindspot_flags: ["exact_toxicology_citation_pending", "narrow_geographic_coverage"]
+      },
+      {
+        id: "tb-07", common_name_tr: "İtüzümü", scientific_name: "Solanum nigrum",
+        taxonomy: "verified", geography: "verified", toxicology: "pending_source_match",
+        locations: ["Trabzon-Maçka (roadside record)"],
+        regions: ["Trabzon-Maçka"],
+        sources: ["Ormanüstü Planning Unit Flora (2021)"],
+        blindspot_flags: ["missing_toxicology_source", "narrow_geographic_coverage"]
+      },
+      {
+        id: "tb-08", common_name_tr: "Yaban yasemini", scientific_name: "Solanum dulcamara",
+        taxonomy: "verified", geography: "verified", toxicology: "pending_source_match",
+        locations: ["Trabzon-Maçka (moist stream bank record)"],
+        regions: ["Trabzon-Maçka"],
+        sources: ["Ormanüstü Planning Unit Flora (2021)"],
+        blindspot_flags: ["missing_toxicology_source", "narrow_geographic_coverage"]
+      },
+      {
+        id: "tb-09", common_name_tr: "Deniz üzümü / Şeytançamı", scientific_name: "Ephedra major",
+        taxonomy: "needs_verification", geography: "needs_verification", toxicology: "pending_source_match",
+        locations: ["Black Sea general distribution note (extra verification needed)"],
+        regions: ["Karadeniz Genel"],
+        sources: ["Flora Anatolica / regional note (extra verification needed)"],
+        blindspot_flags: ["geography_verification_pending", "missing_toxicology_source"]
+      },
+      {
+        id: "tb-10", common_name_tr: "Kara ardıç", scientific_name: "Juniperus sabina",
+        taxonomy: "needs_review", geography: "unverified_in_current_scan", toxicology: "pending_source_match",
+        locations: ["Western Black Sea (verification pending)"],
+        regions: ["Batı Karadeniz"],
+        sources: [],
+        blindspot_flags: ["unverified_geography", "missing_toxicology_source", "taxonomy_check_needed"]
+      }
+    ];
+
+    const map = L.map("map").setView([41.15, 36.8], 6);
+    L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
+      attribution: "&copy; OpenStreetMap"
+    }).addTo(map);
+    const layerGroup = L.layerGroup().addTo(map);
+
+    let selectedId = DATASET[0].id;
+
+    function renderMetrics() {
+      const total = DATASET.length;
+      const geoOk = DATASET.filter(d => d.geography === "verified").length;
+      const toxMissing = DATASET.filter(d => d.toxicology === "pending_source_match").length;
+      const hasGap = DATASET.filter(d => d.blindspot_flags.length > 0).length;
+
+      document.getElementById("metrics").innerHTML = `
+        <div class="metric"><div class="val">${total}</div><div class="lbl">Initial Species Records</div></div>
+        <div class="metric"><div class="val">${geoOk} / ${total}</div><div class="lbl">Geographically Supported</div></div>
+        <div class="metric"><div class="val">${toxMissing}</div><div class="lbl">Missing Toxicology Source</div></div>
+        <div class="metric"><div class="val">${hasGap}</div><div class="lbl">Blindspot / Review Flagged</div></div>
+      `;
+    }
+
+    function getFiltered() {
+      const q = document.getElementById("searchInput").value.trim().toLowerCase();
+      const f = document.getElementById("filterSelect").value;
+      return DATASET.filter(item => {
+        const matchesText = !q ||
+          item.common_name_tr.toLowerCase().includes(q) ||
+          item.scientific_name.toLowerCase().includes(q);
+        if (!matchesText) return false;
+        if (f === "geo_verified") return item.geography === "verified";
+        if (f === "has_blindspot") return item.blindspot_flags.length > 0;
+        if (f === "missing_tox") return item.toxicology === "pending_source_match";
+        return true;
+      });
+    }
+
+    function badgeClass(status) {
+      if (status === "verified" || status === "referenced_guideline") return "ok";
+      if (status === "pending_source_match" || status === "needs_verification" || status === "subspecies_review_required") return "warn";
+      return "bad";
+    }
+
+    function renderList() {
+      const list = document.getElementById("speciesList");
+      const items = getFiltered();
+      if (!items.length) {
+        list.innerHTML = `<p style="color:var(--muted);font-size:0.9rem;">No matching records found.</p>`;
+        return;
+      }
+      list.innerHTML = items.map(item => `
+        <div class="item ${item.id === selectedId ? "active" : ""}" onclick="selectItem('${item.id}')">
+          <div class="item-title">${item.common_name_tr}</div>
+          <div class="item-sci">${item.scientific_name}</div>
+          <div class="badges">
+            <span class="badge ${badgeClass(item.geography)}">Geography: ${item.geography}</span>
+            <span class="badge ${badgeClass(item.toxicology)}">Toxicology: ${item.toxicology}</span>
+          </div>
+        </div>
+      `).join("");
+    }
+
+    function renderMapAndDetail() {
+      layerGroup.clearLayers();
+      const item = DATASET.find(d => d.id === selectedId) || DATASET[0];
+
+      item.regions.forEach(reg => {
+        const cfg = REGION_CENTERS[reg];
+        if (!cfg) return;
+        const isVerified = item.geography === "verified";
+        L.circle(cfg.coords, {
+          radius: cfg.radius,
+          color: isVerified ? "#38bdf8" : "#f59e0b",
+          fillColor: isVerified ? "#38bdf8" : "#f59e0b",
+          fillOpacity: 0.22
+        }).addTo(layerGroup).bindPopup(`<strong>${item.common_name_tr}</strong><br/>Generalized region: ${reg}`);
+      });
+
+      const firstReg = REGION_CENTERS[item.regions[0]];
+      if (firstReg) map.setView(firstReg.coords, 7);
+
+      document.getElementById("detailBox").innerHTML = `
+        <h2>${item.common_name_tr} (<em>${item.scientific_name}</em>)</h2>
+        <p><strong>Generalized Scope:</strong> ${item.locations.join(" · ")}</p>
+        <p><strong>Recorded Sources:</strong> ${item.sources.length ? item.sources.join(" | ") : "No verified source attached yet"}</p>
+        <p><strong>Blindspot Flags:</strong> ${item.blindspot_flags.length ? item.blindspot_flags.join(", ") : "None"}</p>
+      `;
+    }
+
+    function selectItem(id) {
+      selectedId = id;
+      renderList();
+      renderMapAndDetail();
+    }
+
+    document.getElementById("searchInput").addEventListener("input", renderList);
+    document.getElementById("filterSelect").addEventListener("change", renderList);
+
+    renderMetrics();
+    renderList();
+    renderMapAndDetail();
+  </script>
+</body>
+</html>
