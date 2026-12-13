@@ -7,17 +7,23 @@ st.set_page_config(
     layout="wide",
 )
 
-# --- KREM ARKA PLAN + YEŞİL ARA ÇİZGİLER + KART STİLLERİ ---
+# --- KREM ZEMİN + NET KOYU METİNLER + YEŞİL ARA ÇİZGİLER ---
 st.markdown(
     """
     <style>
-        .stApp {
-            background-color: #F6F2E9;
-            color: #1B2A22;
+        .stApp, .main, [data-testid="stAppViewContainer"] {
+            background-color: #F6F2E9 !important;
+            color: #1B2A22 !important;
         }
         [data-testid="stHeader"] {
-            background-color: rgba(246, 242, 233, 0.9);
-            border-bottom: 1px solid #C8D8CE;
+            background-color: rgba(246, 242, 233, 0.95) !important;
+            border-bottom: 1px solid #C8D8CE !important;
+        }
+        p, span, label, div, li, h1, h2, h3, h4, .stMarkdown, .stCaption, [data-testid="stWidgetLabel"] p {
+            color: #1B2A22 !important;
+        }
+        .stRadio label span, .stSelectbox label span, .stTextInput label span {
+            color: #1B2A22 !important;
         }
         .main-header {
             background: linear-gradient(135deg, #E8F0E8 0%, #DCEAE0 100%);
@@ -30,12 +36,12 @@ st.markdown(
         .main-title {
             font-size: 2rem;
             font-weight: 800;
-            color: #1B4332;
+            color: #1B4332 !important;
             margin: 0;
             letter-spacing: 0.3px;
         }
         .main-sub {
-            color: #2F5241;
+            color: #2F5241 !important;
             font-size: 0.96rem;
             margin-top: 4px;
         }
@@ -63,17 +69,17 @@ st.markdown(
             margin-right: 6px;
             margin-bottom: 6px;
             background-color: #E3F0E8;
-            color: #1B4332;
+            color: #1B4332 !important;
             border: 1px solid #52796F;
         }
         .tag-warn {
             background-color: #FEF3C7;
-            color: #78350F;
+            color: #78350F !important;
             border: 1px solid #D97706;
         }
         .tag-alert {
             background-color: #FEE2E2;
-            color: #7F1D1D;
+            color: #7F1D1D !important;
             border: 1px solid #DC2626;
         }
         .city-chip {
@@ -84,7 +90,7 @@ st.markdown(
             font-weight: 700;
             margin-right: 8px;
             margin-bottom: 8px;
-            color: #FFFFFF;
+            color: #FFFFFF !important;
             border: 1px solid rgba(27, 67, 50, 0.25);
         }
     </style>
@@ -690,8 +696,8 @@ def render_boundary_map(regions: list[str], fill_hex: str, lang: str) -> str:
       <div id="map"></div>
       <script>
         var map = L.map('map').setView([41.25, 36.2], 6);
-        L.tileLayer('https://{{s}}.basemaps.cartocdn.com/light_all/{{z}}/{{x}}/{{y}}{{r}}.png', {{
-          attribution: '&copy; OpenStreetMap &copy; CARTO',
+        L.tileLayer('https://tile.openstreetmap.org/{{z}}/{{x}}/{{y}}.png', {{
+          attribution: '&copy; OpenStreetMap contributors',
           maxZoom: 18
         }}).addTo(map);
 
@@ -843,53 +849,4 @@ with tab2:
                 st.markdown('<hr class="section-divider"/>', unsafe_allow_html=True)
                 st.write(f"**{t['morphology']}:** {p['morphology'][lang]}")
                 st.write(f"**{t['distribution']}:** {p['distribution_tr'][lang]}")
-                st.write(f"**{t['tox_comp']}:** {p['toxic_compounds'][lang]}")
-                st.write(f"**{t['risks']}:** {p['health_risks'][lang]}")
-                st.write(f"**{t['blindspot']}:** " + " | ".join(p["blindspots"][lang]))
-                with st.expander(t["refs"]):
-                    for ref in p["references"]:
-                        st.write(f"- {ref}")
-                st.markdown("</div>", unsafe_allow_html=True)
-
-# 3. BLIND SPOT ANALİZİ SEKMESİ
-with tab3:
-    st.subheader(t["ana_title"])
-    st.markdown('<div class="info-card">', unsafe_allow_html=True)
-    m1, m2, m3, m4 = st.columns(4)
-    m1.metric(t["kpis"][0], "10")
-    m2.metric(t["kpis"][1], "8 / 10")
-    m3.metric(t["kpis"][2], "7 / 10")
-    m4.metric(t["kpis"][3], "10 / 10")
-    st.markdown("</div>", unsafe_allow_html=True)
-
-    st.markdown('<div class="info-card">', unsafe_allow_html=True)
-    for lbl, val in t["bars"]:
-        st.write(f"**{lbl}**")
-        st.progress(val)
-    st.markdown("</div>", unsafe_allow_html=True)
-
-# 4. GÜVENLİK REHBERİ SEKMESİ
-with tab4:
-    st.subheader(t["safe_title"])
-    st.caption(t["safe_sub"])
-
-    hc1, hc2 = st.columns(2, gap="large")
-    with hc1:
-        st.error(t["h114"])
-    with hc2:
-        st.warning(t["h112"])
-
-    st.markdown('<hr class="section-divider"/>', unsafe_allow_html=True)
-    dc1, dc2 = st.columns(2, gap="large")
-    with dc1:
-        st.markdown('<div class="info-card">', unsafe_allow_html=True)
-        st.markdown(f"### ✅ {t['dos_title']}")
-        for item in t["dos"]:
-            st.write(f"- {item}")
-        st.markdown("</div>", unsafe_allow_html=True)
-    with dc2:
-        st.markdown('<div class="info-card">', unsafe_allow_html=True)
-        st.markdown(f"### ⛔ {t['donts_title']}")
-        for item in t["donts"]:
-            st.write(f"- {item}")
-        st.markdown("</div>", unsafe_allow_html=True)
+                st.write(f"**{t['tox
