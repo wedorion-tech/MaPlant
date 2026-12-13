@@ -1,5 +1,6 @@
 import streamlit as st
 import streamlit.components.v1 as components
+from data.images import PLANT_IMAGES
 
 st.set_page_config(
     page_title="MaPlant",
@@ -102,18 +103,6 @@ CITY_ZONES = {
     },
 }
 
-
-def fallback_svg(title: str) -> str:
-    return f"""
-    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 210" style="width:100%;height:175px;border-radius:10px;display:block;">
-      <rect width="640" height="210" fill="#16281E"/>
-      <rect x="6" y="6" width="628" height="198" rx="8" fill="none" stroke="#52B788" stroke-width="2"/>
-      <text x="320" y="98" text-anchor="middle" fill="#D8F3DC" font-family="Arial, sans-serif" font-size="18" font-weight="bold">{title}</text>
-      <text x="320" y="128" text-anchor="middle" fill="#95D5B2" font-family="Arial, sans-serif" font-size="13">Botanical Reference Visual</text>
-    </svg>
-    """
-
-
 # --- 10 PİLOT TÜR ---
 PLANTS = [
     {
@@ -127,8 +116,6 @@ PLANTS = [
         "tox_verified": True,
         "tox_label": {"tr": "Sağlık Rehberi Eşleşmeli", "en": "Health Guide Aligned"},
         "regions": ["Sinop", "Trabzon", "Artvin"],
-        "image_url": "https://upload.wikimedia.org/wikipedia/commons/4/4e/Atropa_belladonna_%2816628445825%29.jpg",
-        "image_credit": "Wikimedia Commons (CC BY-SA 2.0 — Joan Simon)",
         "morphology": {
             "tr": "50–150 cm boylanabilen çok yıllık otsu bitki; çan biçimli morumsu-kahverengi çiçekler ve olgunlaştığında parlak siyah, kiraza benzeyen meyveler taşır.",
             "en": "Perennial herb reaching 50–150 cm with bell-shaped purplish-brown flowers and glossy black cherry-like berries when mature.",
@@ -166,8 +153,6 @@ PLANTS = [
         "tox_verified": False,
         "tox_label": {"tr": "Toksikoloji Kaynağı Eksik", "en": "Toxicology Source Missing"},
         "regions": ["Samsun", "Trabzon", "Bolu"],
-        "image_url": "https://upload.wikimedia.org/wikipedia/commons/2/26/Helleborus_orientalis_001.JPG",
-        "image_credit": "Wikimedia Commons (CC BY-SA 3.0 — Meneerke bloem)",
         "morphology": {
             "tr": "Kış sonu–erken ilkbaharda çiçeklenen, derimsi ve elsi parçalı yapraklı çok yıllık bitki; yeşilimsi-beyaz veya pembemsi çiçekler açar.",
             "en": "Late-winter to early-spring flowering perennial with leathery, palmately divided leaves and greenish-white or pinkish blossoms.",
@@ -210,8 +195,6 @@ PLANTS = [
         "tox_verified": False,
         "tox_label": {"tr": "Toksikoloji Kaynağı Eksik", "en": "Toxicology Source Missing"},
         "regions": ["Batı Karadeniz"],
-        "image_url": "https://upload.wikimedia.org/wikipedia/commons/2/23/Dryopteris_filix-mas_01.jpg",
-        "image_credit": "Wikimedia Commons (CC BY-SA 3.0 — Kruczy89)",
         "morphology": {
             "tr": "Rozet şeklinde yükselen 50–120 cm uzunluğunda teleksi yapraklara ve alt yüzeyde böbrek biçimli spor keselerine sahip çok yıllık eğrelti.",
             "en": "Perennial fern with 50–120 cm pinnate fronds in a rosette and kidney-shaped sori underneath.",
@@ -254,8 +237,6 @@ PLANTS = [
         "tox_verified": False,
         "tox_label": {"tr": "Toksikoloji Kaynağı Eksik", "en": "Toxicology Source Missing"},
         "regions": ["Trabzon", "Trabzon-Maçka"],
-        "image_url": "https://upload.wikimedia.org/wikipedia/commons/3/35/Digitalis_ferruginea.jpg",
-        "image_credit": "Wikimedia Commons (Public Domain — Curtis's Botanical Magazine)",
         "morphology": {
             "tr": "Uzun salkım halinde dizilmiş pas rengi–sarımsı, ağsı damarlı çan biçimli çiçeklere sahip iki veya çok yıllık otsu bitki.",
             "en": "Biennial or perennial herb with dense spikes of rusty-yellowish bell-shaped flowers with netted venation.",
@@ -298,8 +279,6 @@ PLANTS = [
         "tox_verified": True,
         "tox_label": {"tr": "Sağlık Rehberi Eşleşmeli", "en": "Health Guide Aligned"},
         "regions": ["Trabzon-Maçka"],
-        "image_url": "https://upload.wikimedia.org/wikipedia/commons/e/e5/Datura_stramonium_769381506.jpg",
-        "image_credit": "Wikimedia Commons / iNaturalist (CC BY-SA 4.0 — Carlo Brescia)",
         "morphology": {
             "tr": "Keskin kokulu, dişli kenarlı iri yapraklara, huni biçimli çiçeklere ve üzeri dikenli kapsül meyvelere sahip tek yıllık bitki.",
             "en": "Annual herb with strong odor, large toothed leaves, funnel-shaped flowers, and spiny seed capsules.",
@@ -336,8 +315,6 @@ PLANTS = [
         "tox_verified": True,
         "tox_label": {"tr": "Sağlık Rehberi Eşleşmeli", "en": "Health Guide Aligned"},
         "regions": ["Trabzon-Maçka"],
-        "image_url": "https://upload.wikimedia.org/wikipedia/commons/3/3e/Hyoscyamus_niger.jpg",
-        "image_credit": "Wikimedia Commons (CC BY-SA 3.0)",
         "morphology": {
             "tr": "Yapışkan tüylü, ağır kokulu gövde; kirli sarı zemin üzerine mor damarlı çiçekler ve kapaklı kapsül meyveler.",
             "en": "Sticky, foul-smelling stems with yellowish purple-veined funnel flowers and lidded capsule fruits.",
@@ -374,8 +351,6 @@ PLANTS = [
         "tox_verified": False,
         "tox_label": {"tr": "Toksikoloji Kaynağı Eksik", "en": "Toxicology Source Missing"},
         "regions": ["Trabzon-Maçka"],
-        "image_url": "https://upload.wikimedia.org/wikipedia/commons/8/88/Solanum_nigrum_001.JPG",
-        "image_credit": "Wikimedia Commons (CC BY-SA 3.0 — Llez)",
         "morphology": {
             "tr": "Beyaz yıldızsı çiçekli ve olgunlaştığında koyu mor-siyah yuvarlak meyveler veren tek yıllık otsu bitki.",
             "en": "Annual herb with small white star-shaped flowers and round dark purple-black berries.",
@@ -412,8 +387,6 @@ PLANTS = [
         "tox_verified": False,
         "tox_label": {"tr": "Toksikoloji Kaynağı Eksik", "en": "Toxicology Source Missing"},
         "regions": ["Trabzon-Maçka"],
-        "image_url": "https://upload.wikimedia.org/wikipedia/commons/6/64/Solanum_dulcamara_01.jpg",
-        "image_credit": "Wikimedia Commons (CC BY-SA 3.0 — Bjoertvedt)",
         "morphology": {
             "tr": "Tırmanıcı gövdeli, mor çiçekli ve olgunlaştığında parlak kırmızı oval meyveler taşıyan bitki.",
             "en": "Scrambling vine-like plant with purple flowers and bright red oval berries when ripe.",
@@ -450,8 +423,6 @@ PLANTS = [
         "tox_verified": False,
         "tox_label": {"tr": "Toksikoloji Kaynağı Eksik", "en": "Toxicology Source Missing"},
         "regions": ["Karadeniz Genel"],
-        "image_url": None,
-        "image_credit": {"tr": "Doğrulanmış görsel bağlantısı bekleniyor", "en": "Verified image link pending"},
         "morphology": {
             "tr": "Eklemli yeşil dallara ve pulsu yapraklara sahip çalımsı bitki; olgunlaştığında kırmızımsı brakteli kozalakçıklar taşır.",
             "en": "Shrubby plant with jointed green stems, scale-like leaves, and reddish-bracted cones.",
@@ -488,8 +459,6 @@ PLANTS = [
         "tox_verified": False,
         "tox_label": {"tr": "Toksikoloji Kaynağı Eksik", "en": "Toxicology Source Missing"},
         "regions": ["Batı Karadeniz"],
-        "image_url": "https://upload.wikimedia.org/wikipedia/commons/0/03/Juniperus_sabina_001.JPG",
-        "image_credit": "Wikimedia Commons (CC BY-SA 3.0 — Llez)",
         "morphology": {
             "tr": "Yayılıcı çalı formunda, ezildiğinde keskin kokulu pulsu yapraklara ve koyu mavi-siyah kozalaklara sahip bitki.",
             "en": "Low spreading shrub with pungent scale-like foliage and dark bluish-black berry-like cones.",
@@ -547,7 +516,7 @@ TEXT = {
         "blindspot": "Blind Spot Notları",
         "refs": "Bilimsel Kaynaklar",
         "cat_heading": "Zehirli Bitki Kataloğu (10 Tür)",
-        "cat_desc": "Doğrulanmış bitki görselleri, morfoloji, yayılış, toksik bileşenler, sağlık riskleri, blind spot uyarıları ve kaynakçalar.",
+        "cat_desc": "Görsel verileri ayrı `data/images.py` dosyasından okunan gerçek bitki fotoğrafları, özellikler, riskler, blind spot notları ve kaynakçalar.",
         "ana_heading": "Bilimsel Kapsam ve Blind Spot Analizi",
         "kpis": ["Pilot Tür", "Coğrafi Kayıt", "Toksikoloji Eksik", "Blind Spot Bayraklı"],
         "bars": [
@@ -603,7 +572,7 @@ TEXT = {
         "blindspot": "Blind Spot Notes",
         "refs": "Scientific References",
         "cat_heading": "Toxic Plant Catalog (10 Species)",
-        "cat_desc": "Verified botanical visuals, morphology, distribution, toxic compounds, health risks, blind spot notes, and references.",
+        "cat_desc": "Real plant photographs loaded directly from the separate `data/images.py` module, alongside traits, risks, blind spots, and references.",
         "ana_heading": "Scientific Coverage & Blind Spot Overview",
         "kpis": ["Pilot Species", "Geo-Supported", "Missing Toxicology", "Blind Spot Flagged"],
         "bars": [
@@ -681,15 +650,18 @@ def build_map_html(regions: list[str], fill_color: str, lang_code: str) -> str:
     """
 
 
-def render_plant_image(plant: dict, lkey: str) -> None:
-    url = plant.get("image_url")
+def show_plant_photo(plant_id: str, lkey: str) -> None:
+    img_info = PLANT_IMAGES.get(plant_id, {})
+    url = img_info.get("url")
+    credit = img_info.get("credit", "")
+    credit_text = credit[lkey] if isinstance(credit, dict) else credit
+
     if url:
         st.image(url, use_container_width=True)
-        st.caption(plant["image_credit"])
+        if credit_text:
+            st.caption(credit_text)
     else:
-        components.html(fallback_svg(plant["scientific_name"]), height=182)
-        credit = plant["image_credit"]
-        st.caption(credit[lkey] if isinstance(credit, dict) else credit)
+        st.info(credit_text or "Photo pending")
 
 
 # --- ÜST DİL SEÇİCİ & BAŞLIK ---
@@ -789,7 +761,7 @@ with tab2:
         for col_i, p in enumerate(PLANTS[idx : idx + 2]):
             with row_cols[col_i]:
                 st.markdown('<div class="maplant-card">', unsafe_allow_html=True)
-                render_plant_image(p, lkey)
+                show_plant_photo(p["id"], lkey)
                 st.markdown(f"### {p['common_name'][lkey]} — *{p['scientific_name']}*")
                 st.markdown(
                     f'<span class="meta-tag">{p["family"][lkey]}</span>'
