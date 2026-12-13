@@ -1,4 +1,4 @@
-# MaPlant — Toxic Blindspot
+# MaPlant 
 **Mapping Scientific Gaps in Toxic Flora Distribution and Documentation (Black Sea Pilot)**
 
 This repository contains the prototype for **Toxic Blindspot**, a project focused on surfacing scientific data and documentation gaps (**blindspots**) that remain after toxic plant incidents make headlines.
